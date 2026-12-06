@@ -1,0 +1,53 @@
+{
+  "slug": "minimal_tech_review_16x9",
+  "title": "5 เคล็ดลับจัดโต๊ะทำงานสายครีเอเตอร์",
+  "subtitle": "MINIMAL STUDIO // LIFESTYLE & TECH",
+  "aspect_ratio": "16:9",
+  "render_mode": "fullscreen_cut",
+  "theme": "minimal_light",
+  "letterbox": false,
+  "tts_provider": "edge",
+  "voice": "th-TH-PremwadeeNeural",
+  "gemini_voice": "Zephyr",
+  "tts_style_prompt": "พูดด้วยน้ำเสียงสดใส สบายๆ เป็นกันเอง ชัดถ้อยชัดคำเหมือนครีเอเตอร์รีวิวไลฟ์สไตล์มืออาชีพ",
+  "media_provider": "auto",
+  "media_type": "image",
+  "continuity_bible": "Bright minimalist sunlit wooden desk studio, soft morning daylight, clean off-white walls, matte silver laptop, warm oak wood textures, natural shallow depth of field.",
+  "scenes": [
+    {
+      "id": 1,
+      "narration": "เคยสงสัยไหมครับว่าทำไมการจัดโต๊ะทำงานให้โล่งสบายตา ถึงช่วยให้เราโฟกัสและคิดงานออกได้เร็วขึ้นเกือบสองเท่า",
+      "on_screen_text": "โต๊ะโล่ง = โฟกัสไวขึ้น",
+      "visual_prompt": "minimalist sunlit wooden desk setup with sleek laptop, warm morning window light, clean white studio background, editorial photography",
+      "camera_move": "slow smooth dolly push-in, 35mm cinema lens",
+      "action": "gentle morning sunlight shifting across clean wooden desk surface",
+      "ambient_audio": "soft quiet morning room tone"
+    },
+    {
+      "id": 2,
+      "chapter_label": "TIP 01",
+      "chapter_title": "จัดแสงธรรมชาติและโคมไฟโทนอุ่น",
+      "narration": "เคล็ดลับแรกคือการวางโต๊ะข้างหน้าต่างเพื่อให้รับแสงธรรมชาติ และเสริมด้วยไฟโคมสีวอร์มไวท์ช่วยลดอาการล้าสายตา",
+      "on_screen_text": "แสงธรรมชาติ + ไฟโทนอุ่น 3000K",
+      "visual_prompt": "modern minimalist workspace beside bright window with warm minimalist desk lamp glowing softly, clean architectural interior",
+      "camera_move": "gentle lateral tracking pan, 50mm lens",
+      "action": "warm desk lamp switches on gently illuminating clean notebook",
+      "lower_third": {
+        "name": "LIGHTING SETUP",
+        "subtitle": "NATURAL DAYLIGHT + 3000K KEY"
+      }
+    },
+    {
+      "id": 3,
+      "narration": "เพียงจัดระเบียบสายไฟ เลือกอุปกรณ์ที่จำเป็นจริง และคุมโทนสีไม่เกินสามสี โต๊ะทำงานของคุณก็พร้อมสร้างสรรค์ผลงานได้ทุกวัน",
+      "on_screen_text": "3 กฎจัดโต๊ะมินิมอล",
+      "doc_header": "MINIMAL DESK CHECKLIST",
+      "doc_lines": [
+        ["1. ซ่อนสายไฟด้วยรางใต้โต๊ะให้เรียบร้อย", "sans_bold", 22, false],
+        ["2. คุมโทนสีไม่เกิน 3 สี (ขาว / ไม้ / ดำ)", "sans_bold", 22, false],
+        ["3. วางเฉพาะอุปกรณ์ที่ใช้จริงทุกวัน", "sans_bold", 22, false]
+      ],
+      "circle_line": 2
+    }
+  ]
+}

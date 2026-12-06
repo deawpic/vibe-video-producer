@@ -1,0 +1,22 @@
+# Environment & Secrets
+.env
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Runtime build outputs, caches, and logs
+cache/
+logs/
+workspace/build_*/
+workspace/voiceover.mp3
+workspace/scene_*.jpg
+output/*.mp4
+output/*.wav
+output/*_report.md
+stills_grid.jpg
+cctv_still_*.jpg
+board.mp4
+cctv_insert.mp4

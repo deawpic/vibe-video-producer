@@ -1,0 +1,38 @@
+{
+  "slug": "ai_shorts_9x16",
+  "title": "3 วินาทีเปลี่ยนโลกสื่อ",
+  "subtitle": "SHORTS // TECH INSIGHT",
+  "aspect_ratio": "9:16",
+  "theme": "crime",
+  "voice": "th-TH-PremwadeeNeural",
+  "bg_style": "scene",
+  "bg_prompt": "vertical dark neon cyberpunk server hallway cinematic shallow depth of field",
+  "scenes": [
+    {
+      "id": 1,
+      "narration": "คุณรู้ไหมว่าคลิปสารคดีระดับภาพยนตร์วันนี้ สามารถสร้างได้ครบจบในคำสั่งเดียว",
+      "on_screen_text": "คลิปสารคดีในคำสั่งเดียว",
+      "visual_prompt": "cinematic dark neon studio desk glowing monitor vertical photography"
+    },
+    {
+      "id": 2,
+      "chapter_label": "STEP 01",
+      "chapter_title": "เสียงพากย์และซาวด์ระดับโรงภาพยนตร์",
+      "narration": "ตั้งแต่พากย์เสียงไทยอัตโนมัติ จับจังหวะภาพ ซ้อนซับไตเติล ไปจนถึงมิกซ์เสียงมาตรฐานยูทูบ",
+      "on_screen_text": "AUTO VOICE + -14 LUFS",
+      "visual_prompt": "dark studio microphone glowing red light cinematic close up vertical"
+    },
+    {
+      "id": 3,
+      "narration": "ทั้งหมดถูกตรวจสอบความถูกต้องอัตโนมัติ พร้อมอัปโหลดลง Shorts และ Reels ได้ทันที",
+      "on_screen_text": "READY FOR SHORTS & REELS",
+      "doc_header": "DELIVERY SPEC // 9:16",
+      "doc_lines": [
+        ["FORMAT: 1080x1920 VERTICAL", "mono_bold", 20, false],
+        ["CODEC: H.264 + AAC 192K", "mono_bold", 20, false],
+        ["STATUS: VERIFIED BY FFPROBE", "sans_bold", 22, false]
+      ],
+      "circle_line": 2
+    }
+  ]
+}

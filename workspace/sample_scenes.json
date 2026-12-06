@@ -1,0 +1,61 @@
+{
+  "slug": "ai_documentary_16x9",
+  "title": "เบื้องหลังยุคใหม่ของ AI",
+  "subtitle": "INVESTIGATIVE TECH DOCUMENTARY",
+  "aspect_ratio": "16:9",
+  "theme": "news",
+  "voice": "th-TH-NiwatNeural",
+  "bg_style": "scene",
+  "bg_prompt": "dark cinematic data center server racks glowing subtle blue and crimson lights moody documentary atmosphere",
+  "cctv_insert": {
+    "enabled": true,
+    "start_sec": 8.0,
+    "duration_sec": 3.0,
+    "label": "CAM-01 // DATA CENTER CORE"
+  },
+  "scenes": [
+    {
+      "id": 1,
+      "narration": "ในยุคที่ปัญญาประดิษฐ์พัฒนาอย่างก้าวกระโดด โลกของการผลิตคอนเทนต์กำลังเปลี่ยนไปตลอดกาล",
+      "on_screen_text": "ยุคใหม่ของ AI",
+      "visual_prompt": "futuristic dark data center glowing blue lights cinematic documentary photography",
+      "lower_third": {
+        "name": "AI PRODUCTION ERA",
+        "subtitle": "GLOBAL MEDIA TRANSFORMATION"
+      }
+    },
+    {
+      "id": 2,
+      "chapter_label": "CHAPTER 01",
+      "chapter_title": "โครงสร้างเวิร์กโฟลว์อัตโนมัติ",
+      "narration": "ระบบอัตโนมัติสามารถวิเคราะห์ข้อมูล เขียนสคริปต์ พากย์เสียง และตัดต่อวิดีโอความละเอียดสูงได้ภายในไม่กี่นาที",
+      "on_screen_text": "AUTOMATED WORKFLOW",
+      "visual_prompt": "dark moody video editing studio waveform monitors cinematic lighting",
+      "chat_messages": [
+        {
+          "sender": "PRODUCER",
+          "text": "สคริปต์และเสียงพากย์พร้อมแล้ว เริ่มเรนเดอร์ 1080p ได้เลย",
+          "is_right": false
+        },
+        {
+          "sender": "HARNESS ENGINE",
+          "text": "รับทราบ กำลังมิกซ์เสียงมาตรฐาน -14 LUFS",
+          "is_right": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "narration": "แต่หัวใจสำคัญไม่ได้อยู่ที่ความเร็วเพียงอย่างเดียว แต่อยู่ที่ความแม่นยำของข้อมูลและคุณภาพงานภาพระดับภาพยนตร์",
+      "on_screen_text": "QUALITY & VERIFICATION",
+      "doc_header": "PRODUCTION VERIFICATION LOG",
+      "doc_lines": [
+        ["RESOLUTION: 1920x1080 @ 30 FPS", "mono_bold", 21, false],
+        ["LOUDNESS: -14 LUFS YOUTUBE STANDARD", "mono_bold", 21, false],
+        ["SOURCE CHECK: VERIFIED GROUNDING", "sans_bold", 22, false],
+        ["INTERNAL KEY: REDACTED", "mono_bold", 20, true]
+      ],
+      "circle_line": 2
+    }
+  ]
+}
