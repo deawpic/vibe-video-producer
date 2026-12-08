@@ -1,7 +1,7 @@
-# vibe-video-producer — AI Agent Harness for Vibe Video Production
+# Vibe Video Producer — AI Agent Harness for Vibe Video Production
 
 > **กำกับวิดีโอด้วย Vibe — ไม่ต้องปวดหัวกับไทม์ไลน์**
-> **vibe-video-producer** คือระบบ **Agent Harness** ระดับโปรดักชันบน **Antigravity** ที่นำแนวคิด *Vibe Coding* มาสู่โลกการผลิตวิดีโอ (**Vibe Video Production**) — เพียงคุณบอก **ไอเดีย, มู้ด/อารมณ์, กลุ่มผู้ชม และสัดส่วนภาพ** เป็นภาษาธรรมชาติ ทีม AI Production Crew ทั้ง **9 Skills** จะช่วยคิด Hook, วาง Continuity Bible, เขียนบทพากย์, สร้างหรือคัดเลือกภาพ/วิดีโอ, เรนเดอร์ความละเอียด **1080p (`30 fps`)**, มิกซ์เสียงมาตรฐาน YouTube (**`-14 LUFS`**), และตรวจสอบไฟล์จริงด้วย `ffprobe` ให้ครบจบในที่เดียว
+> **Vibe Video Producer** คือระบบ **Agent Harness** ระดับโปรดักชันบน **Antigravity** ที่นำแนวคิด *Vibe Coding* มาสู่โลกการผลิตวิดีโอ (**Vibe Video Production**) — เพียงคุณบอก **ไอเดีย, มู้ด/อารมณ์, กลุ่มผู้ชม และสัดส่วนภาพ** เป็นภาษาธรรมชาติ ทีม AI Production Crew ทั้ง **9 Skills** จะช่วยคิด Hook, วาง Continuity Bible, เขียนบทพากย์, สร้างหรือคัดเลือกภาพ/วิดีโอ, เรนเดอร์ความละเอียด **1080p (`30 fps`)**, มิกซ์เสียงมาตรฐาน YouTube (**`-14 LUFS`**), และตรวจสอบไฟล์จริงด้วย `ffprobe` ให้ครบจบในที่เดียว
 
 รองรับ **ทุกแนว ทุกสไตล์** (Vlog, รีวิวเทค/สินค้า, ข่าว, การศึกษา, ธุรกิจ, โฆษณาหรูหรา, Shorts/Reels, อนิเมะ, ภาพยนตร์สั้น และสารคดีสไตล์ Netflix) ทั้งแนวนอน **`16:9`** (`1920x1080`) และแนวตั้ง **`9:16`** (`1080x1920`) ในภาษาไทย (`TH`), ภาษาอังกฤษ (`EN`) และสองภาษา (`Bilingual`)
 
