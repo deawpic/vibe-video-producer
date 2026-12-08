@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Paul Kimmy — Netflix-Style Cinema Sound Bed Synthesizer (zero external downloads).
-Adapted for VDO-clip-producer (UTF-8 & Windows-safe).
+Adapted for vibe-video-producer (UTF-8 & Windows-safe).
 
 Usage:
   python sound_bed.py cues.json out.wav

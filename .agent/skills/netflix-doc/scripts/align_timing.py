@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Paul Kimmy — Bilingual (Thai & English) Voiceover Timing Aligner.
-Adapted for VDO-clip-producer (UTF-8 & Windows-safe).
+Adapted for vibe-video-producer (UTF-8 & Windows-safe).
 
 Usage:
   python align_timing.py voiceover.mp3 "Sentence 1|Sentence 2|..."

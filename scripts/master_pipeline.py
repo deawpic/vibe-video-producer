@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""VDO-clip-producer Universal Multi-Style & Multi-Provider Master Pipeline.
+"""vibe-video-producer Universal Multi-Style & Multi-Provider Master Pipeline.
 
 Orchestrates end-to-end 1080p video production for ANY genre/style:
 1. Pre-flight Safety & FinOps Gates (RedFlagInterceptor + RunawayBudgetGuard)
@@ -60,7 +60,7 @@ def _load_dotenv() -> None:
 
 def _slugify(name: str) -> str:
     cleaned = re.sub(r"[^a-zA-Z0-9_\-]+", "_", name).strip("_")
-    return cleaned or "vdo_production"
+    return cleaned or "vibe_production"
 
 
 def run_step(
@@ -300,7 +300,7 @@ def export_production_report(
     media_provider: str,
     bgm_source: str,
 ) -> Path:
-    title = str(scene_data.get("title", "VDO Production Report"))
+    title = str(scene_data.get("title", "Vibe Video Production Report"))
     scenes = scene_data.get("scenes", [])
 
     scene_rows = "\n".join(
@@ -352,7 +352,7 @@ flowchart LR
 
 def main() -> None:
     _load_dotenv()
-    parser = argparse.ArgumentParser(description="VDO-clip-producer Universal Master Pipeline")
+    parser = argparse.ArgumentParser(description="vibe-video-producer Universal Master Pipeline")
     parser.add_argument("--scenes", default="workspace/sample_scenes.json", help="Path to scenes JSON")
     parser.add_argument("--aspect", choices=["16:9", "9:16"], help="Override aspect ratio")
     parser.add_argument("--theme", choices=ALL_THEMES, help="Override visual style theme (15 styles)")
@@ -378,7 +378,7 @@ def main() -> None:
     parser.add_argument("--stills-only", action="store_true", help="Render Visual QC contact sheet only and exit")
     parser.add_argument("--no-subtitles", action="store_true", help="Disable burned-in cinematic subtitles")
     parser.add_argument("--no-cache", action="store_true", help="Bypass Tier-0 media/TTS cache")
-    parser.add_argument("--max-cost-usd", type=float, default=float(os.getenv("VDO_MAX_COST_USD", "2.00")), help="FinOps USD cap")
+    parser.add_argument("--max-cost-usd", type=float, default=float(os.getenv("VIBE_MAX_COST_USD", "2.00")), help="FinOps USD cap")
     args = parser.parse_args()
 
     scenes_path = Path(args.scenes)

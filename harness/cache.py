@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Tier-0 Dual-Layer Caching & Fault Resilience Middleware for VDO-clip-producer.
+"""Tier-0 Dual-Layer Caching & Fault Resilience Middleware for vibe-video-producer.
 
 Architecture:
 - L1: In-Memory LRU Cache with threading.RLock() (<0.2ms latency)
 - L2: SQLite Compressed Disk Cache with WAL mode and zlib Level 6 compression (<2.0ms latency)
-- First-Run Auto-Initialization Gate: automatically creates cache/vdo_harness_cache.db
+- First-Run Auto-Initialization Gate: automatically creates cache/vibe_video_cache.db
 - Grounding Whitelist Oracle table for verified documentary facts/sources
 - Exponential Backoff with Jitter for HTTP 429 & transient media/TTS API failures
 - Speed/Latency Probe Cap: max 3 live external requests
@@ -22,7 +22,7 @@ import zlib
 from pathlib import Path
 from typing import Any, Callable, Dict, Optional, Set, TypeVar
 
-logger = logging.getLogger("VDOHarness.DualLayerCache")
+logger = logging.getLogger("VibeVideoHarness.DualLayerCache")
 
 MAX_LATENCY_PROBE_REQUESTS: int = 3
 T = TypeVar("T")
@@ -68,7 +68,7 @@ class DualLayerCache:
         l1_capacity: int = 1000,
         compression_level: int = 6,
     ):
-        self.db_path = db_path or (Path.cwd() / "cache" / "vdo_harness_cache.db")
+        self.db_path = db_path or (Path.cwd() / "cache" / "vibe_video_cache.db")
         self.l1_capacity = l1_capacity
         self.compression_level = compression_level
 

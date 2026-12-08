@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""VDO-clip-producer Core Agent Harness Middleware Package.
+"""vibe-video-producer Core Agent Harness Middleware Package.
 
 Implements the 8 Golden Production Harness Master Standards:
 1. Visual & Diagram Protocol (MermaidUnicodeGuardian)

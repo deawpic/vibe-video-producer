@@ -1,8 +1,8 @@
-# Engine Guide (Paul Kimmy Netflix-Style Pipeline — VDO-clip-producer Edition)
+# Engine Guide (Paul Kimmy Netflix-Style Pipeline — vibe-video-producer Edition)
 
 ## 1. `netflix_engine.py`
 - **World Space & Aspect Ratio:** `WW x WH` (`5000 x 4100` by default) rendered at `30 fps` in BGR (`cv2`) with PIL RGBA overlays. Supports `ASPECT = "16:9"` (`1920x1080`) or `"9:16"` (`1080x1920`).
-- **Cross-Platform Font Resolver (`resolve_font`):** Checks `.agent/skills/netflix-doc/assets/fonts/` first (`Kanit-Bold.ttf`, `Kanit-Regular.ttf`), then Windows (`C:/Windows/Fonts/...`), macOS (`/System/Library/Fonts/...`), and Linux (`/usr/share/fonts/...`). Automatically ensures Thai glyph support without missing boxes (`□`).
+- **Cross-Platform Font Resolver (`resolve_font`):** Checks `.agent/skills/netflix-doc/assets/fonts/` first (`Kanit-Bold.ttf`, `Kanit-Regular.ttf`), then standard OS system font directories on Windows, macOS, and Linux. Automatically ensures Thai glyph support without missing boxes (`□`).
 - **Data-Driven Rendering (`--config render_config.json`):**
   Instead of editing Python source code manually for every video, `master_pipeline.py` generates a `render_config.json` file passed via `--config`:
   - `aspect`: `"16:9"` or `"9:16"`

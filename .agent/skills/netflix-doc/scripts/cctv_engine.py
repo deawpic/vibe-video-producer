@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Paul Kimmy — CCTV / Surveillance Reconstruction Insert Engine (1080p @ 30fps).
-Adapted for VDO-clip-producer (CLI flags + optional background image + Windows-safe fonts).
+Adapted for vibe-video-producer (CLI flags + optional background image + Windows-safe fonts).
 """
 import argparse
 import os

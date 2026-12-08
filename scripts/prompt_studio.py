@@ -157,7 +157,7 @@ DEFAULT_NEGATIVE = (
 
 def _slugify(name: str) -> str:
     cleaned = re.sub(r"[^a-zA-Z0-9_\-]+", "_", name).strip("_")
-    return cleaned or "vdo_project"
+    return cleaned or "vibe_project"
 
 
 def _keywords_for_pexels(prompt: str) -> str:
@@ -166,7 +166,16 @@ def _keywords_for_pexels(prompt: str) -> str:
     return " ".join(words[:4]) or "cinematic background"
 
 
+def _portable_rel_path(path: Path) -> str:
+    """Return a clean repo-relative POSIX path so generated Markdown never contains absolute host paths."""
+    try:
+        return path.resolve().relative_to(ROOT_DIR.resolve()).as_posix()
+    except ValueError:
+        return path.name
+
+
 def build_master_prompt_markdown(scene_data: Dict[str, Any], scenes_path: Path) -> str:
+    scenes_rel = _portable_rel_path(scenes_path)
     slug = _slugify(str(scene_data.get("slug") or scenes_path.stem))
     title = str(scene_data.get("title", "Untitled Video Project"))
     aspect = str(scene_data.get("aspect_ratio", "16:9"))
@@ -286,14 +295,14 @@ flowchart LR
 ```
 - **หรือสั่งให้ Agent เรียก Gemini TTS API โดยตรง:**
 ```bash
-python scripts/auto_tts.py --provider gemini --from-scenes {scenes_path.as_posix()} --voice {gemini_voice} --style-prompt "{tts_tone}" --out workspace/user_stocks/{slug}/voiceover.mp3
+python scripts/auto_tts.py --provider gemini --from-scenes {scenes_rel} --voice {gemini_voice} --style-prompt "{tts_tone}" --out workspace/user_stocks/{slug}/voiceover.mp3
 ```
 
 ### 3.2 ElevenLabs / Botnoi Voice / OpenAI TTS / Edge-TTS
 - นำข้อความจากกล่อง **Clean Script** ด้านบนไปวางได้ทันที (แนะนำ Stability `0.45–0.55`, Similarity `0.75` สำหรับ ElevenLabs)
 - หรือใช้ Edge-TTS ฟรีผ่านเครื่องของคุณ:
 ```bash
-python scripts/auto_tts.py --provider edge --from-scenes {scenes_path.as_posix()} --voice {edge_voice} --out workspace/user_stocks/{slug}/voiceover.mp3
+python scripts/auto_tts.py --provider edge --from-scenes {scenes_rel} --voice {edge_voice} --out workspace/user_stocks/{slug}/voiceover.mp3
 ```
 
 ---
@@ -334,11 +343,11 @@ python scripts/auto_tts.py --provider edge --from-scenes {scenes_path.as_posix()
 
 1. **ตรวจงานภาพก่อนเรนเดอร์จริง (Visual QC Contact Sheet):**
 ```bash
-python scripts/stock_assembler.py --scenes {scenes_path.as_posix()} --stocks-dir workspace/user_stocks/{slug} --run --stills-only
+python scripts/stock_assembler.py --scenes {scenes_rel} --stocks-dir workspace/user_stocks/{slug} --run --stills-only
 ```
 2. **เรนเดอร์วิดีโอฉบับสมบูรณ์ 1080p พร้อมซับไตเติล + มิกซ์เสียง `-14 LUFS`:**
 ```bash
-python scripts/stock_assembler.py --scenes {scenes_path.as_posix()} --stocks-dir workspace/user_stocks/{slug} --run
+python scripts/stock_assembler.py --scenes {scenes_rel} --stocks-dir workspace/user_stocks/{slug} --run
 ```
 > หากไฟล์ซีนใดคุณยังไม่ได้สร้างเอง ระบบจะเติมช่องว่างให้โดยอัตโนมัติตาม `--media-provider` ที่เลือก (หรือเติม `--strict-stocks` หากต้องการให้แจ้งเตือนเมื่อไฟล์ไม่ครบโดยไม่สร้างอัตโนมัติ)
 """
@@ -364,8 +373,8 @@ def generate_master_prompts(scenes_path: Path, out_dir: Path) -> Path:
         output_dir=out_dir,
         include_pdf_guidance=False,
     )
-    print(f"[OK] Exported Master Prompt Pack: {target}")
-    print(f"[INFO] User Stock Drop-In Folder ready: {stock_dir}")
+    print(f"[OK] Exported Master Prompt Pack: {_portable_rel_path(target)}")
+    print(f"[INFO] User Stock Drop-In Folder ready: {_portable_rel_path(stock_dir)}")
     return target
 
 

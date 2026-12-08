@@ -1,4 +1,4 @@
-# Paul Kimmy — Netflix-Style Documentary Style Guide (VDO-clip-producer Edition)
+# Paul Kimmy — Netflix-Style Documentary Style Guide (vibe-video-producer Edition)
 
 ## 1. Visual Grammar (Always)
 - **Dark Cinematic World:** Continuous camera over a deep obsidian/charcoal canvas (`#0D0F12` / BGR `(18, 15, 13)`) with soft radial spotlight falloff and subtle vignette.

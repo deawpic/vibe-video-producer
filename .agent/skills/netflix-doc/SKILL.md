@@ -1,17 +1,17 @@
 ---
 name: paul-kimmy-netflix-doc
 description: >-
-  Enhanced Netflix-style 1080p documentary & short-form video pipeline for VDO-clip-producer
+  Enhanced Netflix-style 1080p documentary & short-form video pipeline for vibe-video-producer
   (bilingual Thai & English, 16:9 & 9:16). Integrates Paul Kimmy's dark cinematic documentary
   engine (2.39:1 letterbox, chapter cards, glassmorphic lower thirds, chat pop-ups, redacted
   documents, CCTV inserts, glowing maps, sub-bass cinema sound bed, -14 LUFS mastering) with
   autonomous TTS (edge-tts), AI/stock media acquisition (Gemini Imagen / Pexels), and
   Production Harness Master Standards. Use when the user asks to "use this skill",
   "make a netflix documentary", "ทำสารคดีสไตล์ Netflix", "สร้างวิดีโอ", or "สร้างคลิปสั้น".
-license: MIT (Paul Kimmy YouTube Channel — Adapted for VDO-clip-producer Harness)
+license: MIT (Paul Kimmy YouTube Channel — Adapted for vibe-video-producer Harness)
 ---
 
-# Paul Kimmy — Netflix-Style Documentary Pipeline (VDO-clip-producer Edition)
+# Paul Kimmy — Netflix-Style Documentary Pipeline (vibe-video-producer Edition)
 
 End-to-end 1080p (`30 fps`) Netflix-style documentary and short-form video production pipeline supporting **both Thai and English (`TH` / `EN` / `Bilingual`)** across `16:9` (YouTube Landscape `1920x1080`) and `9:16` (Shorts / Reels / TikTok `1080x1920`).
 
@@ -20,7 +20,7 @@ Supported Content Genres:
 2. **True Crime & Unsolved Mysteries** (คดีอาชญากรรม / ปริศนา)
 3. **Corporate & Financial Scandals** (ธุรกิจฉาว / การเงิน)
 4. **Historical Documentaries** (สารคดีประวัติศาสตร์)
-5. **Tech, Science & Explainers** (เทคโนโลยี / วิทยาศาสตร์ / รีวิวเชิงลึก — ปรับแต่งเพิ่มเติมสำหรับ VDO-clip-producer)
+5. **Tech, Science & Explainers** (เทคโนโลยี / วิทยาศาสตร์ / รีวิวเชิงลึก — ปรับแต่งเพิ่มเติมสำหรับ vibe-video-producer)
 
 ---
 
@@ -36,7 +36,7 @@ Place that exact heading on line 1 before any greeting, language choice, or topi
 
 ## Bundled Scripts & Harness Integration
 
-All core skill scripts live inside `.agent/skills/netflix-doc/scripts/` and connect automatically to `VDO-clip-producer/scripts/` and `VDO-clip-producer/harness/`:
+All core skill scripts live inside `.agent/skills/netflix-doc/scripts/` and connect automatically to `vibe-video-producer/scripts/` and `vibe-video-producer/harness/`:
 
 | Script | Role | Cross-Platform Notes |
 | :--- | :--- | :--- |

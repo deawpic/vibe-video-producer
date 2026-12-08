@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""VDO-clip-producer Environment Setup & Dependency Verifier.
+"""vibe-video-producer Environment Setup & Dependency Verifier.
 
 Checks & prepares:
 - Required workspace/output/cache/logs directories
@@ -134,7 +134,7 @@ def init_cache_and_env() -> None:
     load_dotenv(ROOT_DIR / ".env")
     from harness.cache import DualLayerCache
 
-    cache = DualLayerCache(db_path=ROOT_DIR / "cache" / "vdo_harness_cache.db")
+    cache = DualLayerCache(db_path=ROOT_DIR / "cache" / "vibe_video_cache.db")
     print(f"  [OK] SQLite WAL Cache ready: {cache.db_path.relative_to(ROOT_DIR)}")
 
     for key in ("GEMINI_API_KEY", "PEXELS_API_KEY"):
@@ -143,11 +143,11 @@ def init_cache_and_env() -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="VDO-clip-producer Environment Setup")
+    parser = argparse.ArgumentParser(description="vibe-video-producer Environment Setup")
     parser.add_argument("--check-only", action="store_true", help="Check dependencies without running pip install")
     args = parser.parse_args()
 
-    print("=== VDO-clip-producer Harness Environment Setup ===")
+    print("=== vibe-video-producer Harness Environment Setup ===")
     prepare_directories()
     pkg_ok = check_and_install_packages(auto_install=not args.check_only)
     ff_ok = check_ffmpeg()

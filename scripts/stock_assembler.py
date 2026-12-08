@@ -27,7 +27,7 @@ VISUAL_EXTS = VIDEO_EXTS | IMAGE_EXTS
 
 def _slugify(name: str) -> str:
     cleaned = re.sub(r"[^a-zA-Z0-9_\-]+", "_", name).strip("_")
-    return cleaned or "vdo_project"
+    return cleaned or "vibe_project"
 
 
 def _find_by_stems(folder: Path, stems: List[str], allowed_exts: set[str]) -> Optional[Path]:

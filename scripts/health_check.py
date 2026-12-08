@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-"""VDO-clip-producer Harness Health & Compliance Audit Probe."""
+"""vibe-video-producer Harness Health & Compliance Audit Probe."""
 
 import json
+import re
 import shutil
 import sys
 import time
@@ -47,14 +48,22 @@ def main() -> None:
         "test_policy_audit": {},
     }
 
-    cache = DualLayerCache(db_path=ROOT_DIR / "cache" / "vdo_harness_cache.db")
+    cache = DualLayerCache(db_path=ROOT_DIR / "cache" / "vibe_video_cache.db")
     k = cache.generate_cache_key("health_check", "ping", {"v": 1})
     cache.set(k, {"ok": True}, tag="health")
     t0 = time.perf_counter()
     _ = cache.get(k)
     l1_ms = round((time.perf_counter() - t0) * 1000, 3)
     cache.purge_tag("health")
-    report["cache"] = {"status": "ok", "l1_latency_ms": l1_ms, "db": str(cache.db_path)}
+    report["cache"] = {
+        "status": "ok",
+        "l1_latency_ms": l1_ms,
+        "db": cache.db_path.relative_to(ROOT_DIR).as_posix(),
+    }
+
+    abs_path_re = re.compile(
+        r"(?:^|[\s`\"'(\[])(?:[A-Za-z]:[\\/]|file:///|/(?:Users|home|root|opt|tmp|var|etc|usr|System|Library)/)"
+    )
 
     doc_files = [
         ROOT_DIR / "README.md",
@@ -62,23 +71,32 @@ def main() -> None:
         ROOT_DIR / "AGENTS.md",
         skills_dir / "universal-video-studio" / "SKILL.md",
         skills_dir / "netflix-doc" / "SKILL.md",
+        skills_dir / "netflix-doc" / "references" / "engine-guide.md",
+        skills_dir / "netflix-doc" / "references" / "netflix-style-guide.md",
+        ROOT_DIR / "workspace" / "user_stocks" / "README.md",
     ]
     all_docs_ok = True
     for df in doc_files:
+        rel_label = df.relative_to(ROOT_DIR).as_posix()
         if not df.exists():
-            report["docs_audit"][df.name] = {"exists": False}
+            report["docs_audit"][rel_label] = {"exists": False}
             all_docs_ok = False
             continue
         txt = df.read_text(encoding="utf-8")
         fmt_res = audit_document_formatting(txt)
         mmd_res = MermaidUnicodeGuardian.audit_markdown_text(txt)
-        passed = bool(fmt_res["passed"] and mmd_res["passed"])
+        abs_hits = [
+            idx
+            for idx, ln in enumerate(txt.splitlines(), start=1)
+            if abs_path_re.search(re.sub(r"https?://\S+", "", ln))
+        ]
+        passed = bool(fmt_res["passed"] and mmd_res["passed"] and not abs_hits)
         if not passed:
             all_docs_ok = False
-        label = f"{df.parent.name}/{df.name}" if df.name == "SKILL.md" else df.name
-        report["docs_audit"][label] = {
+        report["docs_audit"][rel_label] = {
             "passed": passed,
             "ascii_violations": fmt_res["violation_count"],
+            "abs_path_violations": len(abs_hits),
             "mermaid_blocks": mmd_res["block_count"],
             "mermaid_passed": mmd_res["passed"],
         }

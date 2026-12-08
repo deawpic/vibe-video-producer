@@ -1,7 +1,7 @@
 ---
 name: universal-video-studio
 description: >-
-  Master multi-genre, multi-style, multi-provider video production orchestrator for VDO-clip-producer.
+  Master multi-genre, multi-style, multi-provider video production orchestrator for vibe-video-producer.
   Supports ANY video genre (Cinematic, Documentary, Tech Review, News, Education, Corporate, Vlog,
   Product Ad, Viral Shorts/Reels, Anime, Storytelling, Horror) in 16:9 or 9:16 (TH/EN/Bilingual).
   Lets users choose TTS provider (Edge-TTS, Google AI Studio Gemini TTS, or Custom Audio),
@@ -12,7 +12,7 @@ description: >-
 
 # Universal Video Studio — Multi-Genre & Hybrid Production Orchestrator
 
-This is the flagship production skill of **VDO-clip-producer**. It coordinates all bundled specialist skills in `.agent/skills/` so the agent can create **any style or genre of video** — not limited to dark Netflix documentaries.
+This is the flagship production skill of **vibe-video-producer**. It coordinates all bundled specialist skills in `.agent/skills/` so the agent can create **any style or genre of video** — not limited to dark Netflix documentaries.
 
 ---
 

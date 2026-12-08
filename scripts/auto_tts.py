@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Multi-Provider Voiceover TTS Generator for VDO-clip-producer.
+"""Multi-Provider Voiceover TTS Generator for vibe-video-producer.
 
 Supported Providers (--provider):
 1. edge   : Microsoft Edge-TTS (free neural Thai/English voices)
@@ -217,7 +217,7 @@ def generate_tts(
         return out_path
 
     model_id = tts_model or os.getenv("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")
-    cache = DualLayerCache(db_path=ROOT_DIR / "cache" / "vdo_harness_cache.db")
+    cache = DualLayerCache(db_path=ROOT_DIR / "cache" / "vibe_video_cache.db")
     cache_key = cache.generate_cache_key(
         f"tts_{provider}",
         "synthesize",
@@ -286,7 +286,7 @@ def _extract_script(args: argparse.Namespace) -> tuple[str, dict]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="VDO-clip-producer Multi-Provider TTS Generator")
+    parser = argparse.ArgumentParser(description="vibe-video-producer Multi-Provider TTS Generator")
     parser.add_argument(
         "--provider",
         choices=["edge", "gemini", "custom"],

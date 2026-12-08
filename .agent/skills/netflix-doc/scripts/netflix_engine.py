@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Universal Multi-Style & Netflix-Style 1080p Video Engine (30 fps).
-Built on Paul Kimmy's Netflix Documentary Engine and expanded for VDO-clip-producer:
+Built on Paul Kimmy's Netflix Documentary Engine and expanded for vibe-video-producer:
 - Supports ANY video genre/style across 15 curated light, vibrant, editorial & dark themes
 - Dual Render Modes:
   1. "fullscreen_cut" : Full-bleed video clips (.mp4/.mov/.webm) & Ken Burns animated images
@@ -381,7 +381,7 @@ K = [
 ]
 LETTERBOX: List[tuple[float, float]] = [(0.0, 4.2)]
 CHAPTERS: List[tuple[float, float, str, str]] = [(4.2, 1.8, "CHAPTER 01", "THE DIGITAL TRAIL")]
-LOWER_THIRDS: List[tuple[float, float, str, str]] = [(1.0, 3.0, "VDO PRODUCER", "CINEMATIC VIDEO HARNESS")]
+LOWER_THIRDS: List[tuple[float, float, str, str]] = [(1.0, 3.0, "VIBE PRODUCER", "CINEMATIC VIDEO HARNESS")]
 CHATS: List[tuple[float, float, str, str, bool]] = []
 SUBTITLES: List[tuple[float, float, str]] = []
 CARD_SPECS: List[Dict[str, Any]] = []

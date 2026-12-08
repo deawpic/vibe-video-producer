@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Multi-Provider Image & Video Media Generator for VDO-clip-producer.
+"""Multi-Provider Image & Video Media Generator for vibe-video-producer.
 
 Supported Providers (--provider):
 1. auto         : User Stock -> Tier-0 Cache -> Gemini Image/Imagen -> Pexels Photo/Video -> Style Procedural
@@ -413,7 +413,7 @@ def acquire_media(
     else:
         target = out
 
-    cache = DualLayerCache(db_path=ROOT_DIR / "cache" / "vdo_harness_cache.db")
+    cache = DualLayerCache(db_path=ROOT_DIR / "cache" / "vibe_video_cache.db")
     cache_key = cache.generate_cache_key(
         "media_gen",
         "acquire",
@@ -496,7 +496,7 @@ def acquire_media(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="VDO-clip-producer Multi-Provider Media Generator")
+    parser = argparse.ArgumentParser(description="vibe-video-producer Multi-Provider Media Generator")
     parser.add_argument("--prompt", required=True, help="Visual prompt or stock search query")
     parser.add_argument("--out", required=True, help="Destination image (.jpg) or video (.mp4) path")
     parser.add_argument("--aspect", default="16:9", choices=["16:9", "9:16"], help="Aspect ratio")
