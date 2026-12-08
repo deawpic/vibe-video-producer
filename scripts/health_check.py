@@ -35,6 +35,20 @@ def main() -> None:
     installed_skills = sorted([d.name for d in skills_dir.iterdir() if d.is_dir() and (d / "SKILL.md").exists()]) if skills_dir.exists() else []
     missing_skills = [s for s in EXPECTED_SKILLS if s not in installed_skills]
 
+    colab_dir = ROOT_DIR / "colab"
+    colab_required = [
+        colab_dir / "Colab_GPU_Worker_Setup.ipynb",
+        colab_dir / "worker_entrypoint.py",
+        colab_dir / "requirements_colab.txt",
+        colab_dir / "providers" / "vram_utils.py",
+        colab_dir / "providers" / "flux_image.py",
+        colab_dir / "providers" / "wan_video.py",
+        colab_dir / "providers" / "f5_tts_th.py",
+        colab_dir / "providers" / "whisper_align.py",
+        ROOT_DIR / "scripts" / "colab_bridge.py",
+    ]
+    colab_missing = [p.relative_to(ROOT_DIR).as_posix() for p in colab_required if not p.exists()]
+
     report = {
         "ffmpeg": bool(shutil.which("ffmpeg")),
         "ffprobe": bool(shutil.which("ffprobe")),
@@ -43,6 +57,9 @@ def main() -> None:
         "thai_font_ready": (skills_dir / "netflix-doc" / "assets" / "fonts" / "Kanit-Bold.ttf").exists(),
         "prompt_studio_ready": (ROOT_DIR / "scripts" / "prompt_studio.py").exists(),
         "stock_assembler_ready": (ROOT_DIR / "scripts" / "stock_assembler.py").exists(),
+        "colab_worker_ready": len(colab_missing) == 0,
+        "colab_missing": colab_missing,
+        "colab_tos_warning_enforced": False,
         "cache": {},
         "docs_audit": {},
         "test_policy_audit": {},
@@ -103,7 +120,13 @@ def main() -> None:
 
     agents_md = ROOT_DIR / "AGENTS.md"
     if agents_md.exists():
-        report["test_policy_audit"] = audit_test_policy_compliance(agents_md.read_text(encoding="utf-8"))
+        agents_txt = agents_md.read_text(encoding="utf-8")
+        report["test_policy_audit"] = audit_test_policy_compliance(agents_txt)
+        report["colab_tos_warning_enforced"] = bool(
+            re.search(r"Free\s*Tier", agents_txt, re.IGNORECASE)
+            and re.search(r"ToS|Terms of Service", agents_txt, re.IGNORECASE)
+            and re.search(r"Remote\s*SSH", agents_txt, re.IGNORECASE)
+        )
 
     overall_ok = (
         report["ffmpeg"]
@@ -112,6 +135,8 @@ def main() -> None:
         and report["thai_font_ready"]
         and report["prompt_studio_ready"]
         and report["stock_assembler_ready"]
+        and report["colab_worker_ready"]
+        and report["colab_tos_warning_enforced"]
         and all_docs_ok
         and report["test_policy_audit"].get("passed", False)
     )

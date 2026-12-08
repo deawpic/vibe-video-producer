@@ -1,0 +1,15 @@
+# GPU-Only Dependencies for Google Colab Remote Worker (vibe-video-producer)
+# Install inside Colab GPU runtime (T4 / L4 / A100) via:
+#   pip install -r colab/requirements_colab.txt
+
+diffusers>=0.32.0
+transformers>=4.46.0
+accelerate>=1.0.0
+safetensors>=0.4.5
+sentencepiece>=0.2.0
+protobuf>=4.25.0
+faster-whisper>=1.1.0
+imageio[ffmpeg]>=2.36.0
+soundfile>=0.12.1
+# Optional Thai/EN voice cloning TTS (install if using --tts-provider colab_f5):
+# f5-tts>=1.0.0

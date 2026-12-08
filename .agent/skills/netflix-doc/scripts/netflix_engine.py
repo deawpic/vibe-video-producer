@@ -834,17 +834,42 @@ def render_frame(fi: int, bg: np.ndarray, cards: list[dict], theme: dict) -> np.
     return draw_overlays(frame, M, t, theme)
 
 
+def _select_ffmpeg_encoder(hwaccel: str = "auto") -> tuple[list[str], str]:
+    """Use NVIDIA h264_nvenc when available and requested; safely fall back to libx264."""
+    if hwaccel in ("auto", "nvenc"):
+        try:
+            probe = subprocess.run(
+                [
+                    "ffmpeg", "-hide_banner", "-loglevel", "error",
+                    "-f", "lavfi", "-i", "color=c=black:s=256x256:d=0.1",
+                    "-frames:v", "1", "-c:v", "h264_nvenc", "-f", "null", "-",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=8,
+            )
+            if probe.returncode == 0:
+                return ["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "18", "-pix_fmt", "yuv420p"], "h264_nvenc"
+        except Exception:
+            pass
+    return ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p"], "libx264"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Universal Multi-Style & Netflix-Style 1080p Engine")
     parser.add_argument("--config", help="Path to render_config.json")
     parser.add_argument("--out", help="Output path override")
+    parser.add_argument("--hwaccel", default="auto", choices=["auto", "nvenc", "cpu"], help="Video encoder acceleration")
     parser.add_argument("mode", nargs="?", default="stills", choices=["stills", "full"])
     parser.add_argument("rest", nargs="*")
     args = parser.parse_args()
 
+    hwaccel = args.hwaccel
     if args.config:
         cfg = json.loads(Path(args.config).read_text(encoding="utf-8"))
         apply_config(cfg)
+        if hwaccel == "auto" and cfg.get("hwaccel"):
+            hwaccel = str(cfg["hwaccel"])
 
     theme = THEMES.get(THEME_NAME, THEMES["news"])
     use_fullscreen = (RENDER_MODE == "fullscreen_cut" and bool(FULLSCREEN_CLIPS))
@@ -887,12 +912,13 @@ def main() -> None:
             e_fi = int(args.rest[1]) if len(args.rest) > 1 else int(math.ceil(DUR * FPS))
             out = args.out or (args.rest[2] if len(args.rest) > 2 else "board.mp4")
             Path(out).parent.mkdir(parents=True, exist_ok=True)
+            vcodec_args, enc_name = _select_ffmpeg_encoder(hwaccel)
             cmd = [
                 "ffmpeg", "-y", "-loglevel", "error",
                 "-f", "rawvideo", "-pix_fmt", "bgr24",
                 "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-                "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
-                "-pix_fmt", "yuv420p", out,
+                *vcodec_args,
+                out,
             ]
             p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
             assert p.stdin is not None
@@ -902,7 +928,7 @@ def main() -> None:
             ret = p.wait()
             if ret != 0:
                 raise RuntimeError(f"FFmpeg render failed with exit code {ret}")
-            print(f"[OK] Rendered 1080p video ({RENDER_MODE}/{THEME_NAME}): {out} ({e_fi - s_fi} frames @ {W}x{H})")
+            print(f"[OK] Rendered 1080p video ({RENDER_MODE}/{THEME_NAME}/{enc_name}): {out} ({e_fi - s_fi} frames @ {W}x{H})")
     finally:
         for cd in cards:
             if "video_reader" in cd:

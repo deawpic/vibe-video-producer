@@ -13,13 +13,15 @@
 flowchart TD
     Vibe["1. บอก Vibe ของคุณ<br/>(หัวข้อ / อารมณ์ภาพ / สัดส่วน 16:9 หรือ 9:16)"] --> Crew["2. ทีม AI Crew 9 Skills วางแผน<br/>(Hook + Continuity Bible + Shot List + scenes.json)"]
     Crew --> Mode{"3. เลือกโหมดการผลิต"}
-    Mode -- "โหมด A: Full Vibe Auto" --> Auto["สร้างเสียงพากย์ (Edge-TTS / Gemini TTS)<br/>+ ภาพ/วิดีโอ (Pexels / Imagen / AI Studio / Veo)"]
+    Mode -- "โหมด A: Full Vibe Auto" --> Auto["สร้างเสียงพากย์ (Edge / Gemini / F5-TTS)<br/>+ ภาพ/วิดีโอ (Pexels / AI Studio / Veo / Colab GPU)"]
     Mode -- "โหมด B: Vibe Master Prompts" --> PromptPack["ส่งออก output/*_master_prompts.md<br/>(Prompt พร้อมวางสำหรับ AI Studio, Midjourney, Veo, Kling, Runway, Sora, Suno)"]
+    Mode -- "โหมด D: Colab GPU Offload (Paid Tier)" --> Colab["scripts/colab_bridge.py (SSH/SFTP)<br/>รัน Flux / Wan / Faster-Whisper / h264_nvenc ($0 API)"]
     PromptPack --> DropIn["โหมด C: Hybrid Stock Assembly<br/>วางภาพ/คลิป/เสียง/เพลงของคุณใน workspace/user_stocks/<slug>/"]
     DropIn --> Assemble["scripts/stock_assembler.py<br/>จับคู่และตรวจสอบไฟล์ Stock อัตโนมัติ"]
     Auto --> Render["4. เรนเดอร์ 1080p + ตรวจ Visual QC (stills_grid.jpg)<br/>รองรับ 15 Vibe Themes + คลิปวิดีโอ B-Roll + ซับไตเติลไทย"]
     Assemble --> Render
-    Render --> Master["5. มิกซ์เสียง Sidechain Ducking (-14 LUFS)<br/>+ ตรวจไฟล์จริงด้วย ffprobe (Iron Law)"]
+    Colab --> Master["5. มิกซ์เสียง Sidechain Ducking (-14 LUFS)<br/>+ ตรวจไฟล์จริงด้วย ffprobe (Iron Law บนเครื่อง Local)"]
+    Render --> Master
     Master --> Deliver["6. ส่งมอบ output/*.mp4 + output/*_report.md + YouTube SEO"]
 ```
 
@@ -53,7 +55,8 @@ flowchart TD
 | **เลือกผู้ให้บริการภาพและวิดีโอได้เอง (Multi-Provider Media)** | เลือกใช้ **`pexels`** (ภาพถ่ายและวิดีโอ HD ฟรี), **`imagen`** (Gemini Imagen 3/4), **`gemini_image`** (Google AI Studio Gemini Image / Nano Banana), **`veo`** (Google AI Studio Veo Video), **`user_stock`** (ไฟล์ภาพ/คลิปของคุณเอง), หรือ **`procedural`** (ออฟไลน์ครบ 15 ธีม) |
 | **Master Prompt Studio สำหรับทุกแพลตฟอร์ม** | ส่งออกชุด Prompt พร้อมคัดลอกที่คุม Continuity ตรงกันทุกซีนสำหรับ **Google AI Studio**, **Midjourney**, **Flux**, **Kling**, **Runway**, **Sora**, **Hailuo**, **Wan/LTX**, **ElevenLabs**, **Suno/Udio** และ **Pexels** |
 | **Hybrid Stock Assembly** | วางไฟล์ที่คุณสร้างจากแพลตฟอร์มใดก็ได้ลงใน `workspace/user_stocks/<slug>/` แล้วให้ Agent ตัดต่อใส่กราฟิก/ซับไตเติลไทย ลูปเพลง BGM แบบ Sidechain Ducking `-14 LUFS` และเรนเดอร์ 1080p ให้จบ |
-| **มาตรฐาน Production Harness 8 เสาหลัก** | แคช 2 ชั้น (`cache/vibe_video_cache.db`) + Backoff on 429, FinOps Cap (`VIBE_MAX_COST_USD`), Red Flag Interceptor, Grounding Oracle, ตรวจไฟล์จริงด้วย `ffprobe`, ฟอนต์ไทย `Kanit` ฝังในตัว และ Zero-Test Token Policy |
+| **Colab GPU Offload Worker (`--worker colab`)** | ส่งงานหนักด้าน AI (**Flux.1**, **Wan 2.1/LTX-Video**, **F5-TTS**, **Faster-Whisper**) และเรนเดอร์ **`h264_nvenc`** ไปประมวลผลบน Colab GPU (`$0.00` ค่า API) รองรับการซิงค์ไฟล์และแคชผ่าน **Google Drive for Desktop (`--sync-mode drive`)** หรือ SFTP *(เฉพาะแพ็กเกจเสียเงินเท่านั้น — ห้ามใช้กับ Colab Free Tier)* |
+| **มาตรฐาน Production Harness 8 เสาหลัก** | แคช 2 ชั้น (`cache/vibe_video_cache.db`) + Backoff on 429, FinOps Cap (`VIBE_MAX_COST_USD` + `colab_compute_minutes`), Red Flag Interceptor, Grounding Oracle, ตรวจไฟล์จริงด้วย `ffprobe`, ฟอนต์ไทย `Kanit` ฝังในตัว และ Zero-Test Token Policy |
 
 ---
 
@@ -99,7 +102,14 @@ python scripts/prompt_studio.py --scenes workspace/sample_lifestyle_vlog.json
 
 # โหมด C: นำไฟล์ Stock ที่สร้างเองจาก workspace/user_stocks/<slug>/ มาประกอบเป็นงานจบ 1080p -14 LUFS
 python scripts/stock_assembler.py --scenes workspace/sample_lifestyle_vlog.json --run
+
+# โหมด D: ส่งงานไปรัน Open-Source AI (Flux / Wan / Faster-Whisper) + เรนเดอร์ NVENC บน Colab GPU (Paid Tier เท่านั้น)
+python scripts/master_pipeline.py --scenes workspace/sample_lifestyle_vlog.json --worker colab --confirm-paid-tier --sync-mode auto --media-provider colab_flux --use-whisper
 ```
+
+> **คำเตือนสำคัญเรื่อง Google Colab ToS และคำแนะนำ Google Drive for Desktop:**
+> - การทำ **Remote SSH / เปิด Tunnel** บน Google Colab **ผิดข้อกำหนดการใช้งาน (ToS) ของ Google หากใช้แพ็กเกจฟรี (Colab Free Tier)** และอาจทำให้บัญชีถูกจำกัดสิทธิ์ ฟีเจอร์ `--worker colab` และ `scripts/colab_bridge.py` ออกแบบมาสำหรับผู้ใช้แพ็กเกจแบบเสียเงิน (**Colab Pro / Pro+ / Compute Units / Google AI Pro / Ultra**) เท่านั้น
+> - **แนะนำอย่างยิ่ง:** หากจะใช้งาน Colab GPU Worker ควรติดตั้ง **[Google Drive for Desktop](https://www.google.com/drive/download/)** บนเครื่องของคุณและตั้งค่า `LOCAL_GDRIVE_SYNC_DIR` ใน `.env` เพื่อรับ-ส่งไฟล์วิดีโอ 1080p, Stock คลิปขนาดใหญ่ และแคช `vibe_video_cache.db` ผ่าน Google Drive อัตโนมัติได้เร็วและเสถียรกว่า SFTP ดูคู่มือตั้งค่าอย่างละเอียดใน [MANUAL.md บทที่ 10](MANUAL.md#บทที่-10-การใช้-google-colab-gpu-offload-worker-sshsftp-open-source-ai--nvenc)
 
 ---
 
@@ -112,7 +122,8 @@ python scripts/stock_assembler.py --scenes workspace/sample_lifestyle_vlog.json 
 | `.env.example` / `requirements.txt` / `mcp_config.json` | ตัวแปรสภาพแวดล้อม (`GEMINI_API_KEY`, `PEXELS_API_KEY`, `VIBE_MAX_COST_USD`), ไลบรารี Python และ MCP Servers |
 | `.agent/skills/` | คลัง **9 Specialist Skills** ครอบคลุมตั้งแต่ Routing, Hook, Emotion, Film Crew, Gemini API, Netflix Engine และ YouTube SEO |
 | `harness/` | Core Middleware: `cache.py` (`cache/vibe_video_cache.db`), `guardrails.py`, `verifier.py`, `mermaid_guardian.py`, `document.py`, `test_guardian.py` |
-| `scripts/` | ชุดเครื่องมือ CLI: `setup_env.py`, `master_pipeline.py`, `auto_tts.py`, `media_gen.py`, `prompt_studio.py`, `stock_assembler.py`, `video_mux.py`, `health_check.py` |
+| `scripts/` | ชุดเครื่องมือ CLI: `setup_env.py`, `master_pipeline.py`, `auto_tts.py`, `media_gen.py`, `prompt_studio.py`, `stock_assembler.py`, `video_mux.py`, `colab_bridge.py`, `health_check.py` |
+| `colab/` | ระบบฝั่ง Google Colab GPU Worker: `Colab_GPU_Worker_Setup.ipynb`, `worker_entrypoint.py`, `requirements_colab.txt`, และ `providers/` (`flux_image.py`, `wan_video.py`, `f5_tts_th.py`, `whisper_align.py`, `vram_utils.py`) |
 | `workspace/` | ตัวอย่างโปรเจกต์ 3 สไตล์ (`sample_lifestyle_vlog.json`, `sample_scenes.json`, `sample_shorts_9x16.json`) และโฟลเดอร์ `user_stocks/` สำหรับวางไฟล์ของผู้ใช้ |
 | `output/` | ไฟล์วิดีโอขั้นสุดท้าย (`*.mp4`), รายงานสรุปการผลิต (`*_report.md`) และ Master Prompt Pack (`*_master_prompts.md`) |
 | `cache/` & `logs/` | ฐานข้อมูลแคช SQLite WAL และบันทึกขั้นตอนการทำงานแบบ JSONL (สร้างอัตโนมัติ) |
@@ -121,7 +132,7 @@ python scripts/stock_assembler.py --scenes workspace/sample_lifestyle_vlog.json 
 
 ## เอกสารคู่มือฉบับเต็ม (Documentation)
 
-- **[MANUAL.md](MANUAL.md)** — คู่มือปฏิบัติการ **Vibe Video Production** ฉบับสมบูรณ์ 9 บท (วิธีเขียน Vibe Brief, คลัง 9 Skills, การเลือก Edge/Gemini TTS, Pexels/Imagen/AI Studio/Veo, Master Prompt Studio, Hybrid Stock Assembly, 15 ธีม, Schema `scenes.json` และ Troubleshooting)
+- **[MANUAL.md](MANUAL.md)** — คู่มือปฏิบัติการ **Vibe Video Production** ฉบับสมบูรณ์ 10 บท (รวมบทที่ 10: การใช้ Google Colab GPU Offload Worker, Flux, Wan 2.1, F5-TTS, Faster-Whisper และ NVENC)
 - **[AGENTS.md](AGENTS.md)** — กฎการทำงานของ AI Agent และมาตรฐาน Production Harness 8 เสาหลัก
 - **[.agent/skills/universal-video-studio/SKILL.md](.agent/skills/universal-video-studio/SKILL.md)** — คู่มือ Orchestrator หลักสำหรับการผลิตวิดีโอทุกแนว
 - **[workspace/user_stocks/README.md](workspace/user_stocks/README.md)** — ตารางตั้งชื่อและวิธีวางไฟล์ Stock ของผู้ใช้เพื่อประกอบจบงาน

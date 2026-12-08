@@ -203,11 +203,24 @@ def generate_tts(
     tts_model: Optional[str] = None,
     style_prompt: str = "",
     custom_audio: Optional[str] = None,
+    ref_audio: Optional[str] = None,
+    ref_text: str = "",
     use_cache: bool = True,
 ) -> Path:
     _load_dotenv()
     out_path = Path(output_file)
     out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    if provider == "colab_f5":
+        from colab.providers.f5_tts_th import synthesize_f5_tts
+
+        return synthesize_f5_tts(
+            text=text,
+            output_file=str(out_path),
+            ref_audio=ref_audio,
+            ref_text=ref_text,
+            use_cache=use_cache,
+        )
 
     if provider == "custom":
         if not custom_audio or not Path(custom_audio).exists():
@@ -289,8 +302,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="vibe-video-producer Multi-Provider TTS Generator")
     parser.add_argument(
         "--provider",
-        choices=["edge", "gemini", "custom"],
-        help="TTS engine: edge (Edge-TTS), gemini (Google AI Studio Gemini TTS), custom (user file)",
+        choices=["edge", "gemini", "colab_f5", "custom"],
+        help="TTS engine: edge (Edge-TTS), gemini (AI Studio Gemini TTS), colab_f5 (Colab GPU F5-TTS), custom (user file)",
     )
     parser.add_argument("--text", help="Voiceover narration text")
     parser.add_argument("--text-file", help="Path to UTF-8 text file containing script")
@@ -303,6 +316,8 @@ def main() -> None:
     )
     parser.add_argument("--tts-model", help="Gemini TTS model ID (default: gemini-2.5-flash-preview-tts)")
     parser.add_argument("--style-prompt", default="", help="Director tone/style instruction for Gemini TTS")
+    parser.add_argument("--ref-audio", help="Optional reference speaker audio for colab_f5 (with speaker consent)")
+    parser.add_argument("--ref-text", default="", help="Optional reference transcript for colab_f5")
     parser.add_argument("--rate", default="+0%", help="Edge-TTS speech rate adjustment (e.g., +5%, -5%)")
     parser.add_argument("--pitch", default="+0Hz", help="Edge-TTS pitch adjustment (e.g., -2Hz, +2Hz)")
     parser.add_argument("--no-cache", action="store_true", help="Bypass Tier-0 audio cache")
@@ -329,6 +344,8 @@ def main() -> None:
         tts_model=tts_model,
         style_prompt=style_prompt,
         custom_audio=args.audio,
+        ref_audio=args.ref_audio,
+        ref_text=args.ref_text,
         use_cache=not args.no_cache,
     )
 

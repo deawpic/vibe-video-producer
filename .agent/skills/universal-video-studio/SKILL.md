@@ -53,10 +53,14 @@ Always confirm (or respect user defaults for) these 4 choices in a single compac
 
 | Choice | Available Options | CLI / JSON Flag |
 | :--- | :--- | :--- |
-| **1. Production Workflow** | **Full Auto** (Agent generates everything) / **Master Prompts Only** (Export prompts for external platforms) / **Hybrid Assembly** (User drops stocks into `workspace/user_stocks/<slug>/` for final edit) | `prompt_studio.py`, `stock_assembler.py`, `master_pipeline.py` |
-| **2. TTS Voiceover Provider** | `edge` (Microsoft Edge-TTS, free TH/EN) / `gemini` (Google AI Studio Gemini TTS via `aistudio.google.com` API + tone director prompt) / `custom` (User-supplied `.mp3`/`.wav`) | `--tts-provider edge\|gemini\|custom` |
-| **3. Visual & Video Provider** | `auto` / `pexels` (Photo & HD Video) / `imagen` (Gemini Imagen 3/4) / `gemini_image` (Google AI Studio Gemini Image / Nano Banana) / `veo` (Google AI Studio Veo Video) / `user_stock` / `procedural` | `--media-provider ... --media-type image\|video` |
-| **4. Music / Sound Bed** | Local cinema synthesizer (`sound_bed.py`) OR user-supplied BGM (`workspace/user_stocks/<slug>/bgm.mp3` from Suno/Udio/stock) | `--bgm <path>` |
+| **1. Production Workflow** | **Full Auto** / **Master Prompts Only** / **Hybrid Stock Assembly** / **Colab GPU Offload (`--worker colab`, Paid Tier Only)** | `prompt_studio.py`, `stock_assembler.py`, `colab_bridge.py`, `master_pipeline.py` |
+| **2. TTS Voiceover Provider** | `edge` (Microsoft Edge-TTS, free TH/EN) / `gemini` (Google AI Studio Gemini TTS) / `colab_f5` (Open-Source F5-TTS on Colab GPU, `$0.00` API) / `custom` (User-supplied `.mp3`/`.wav`) | `--tts-provider edge\|gemini\|colab_f5\|custom` |
+| **3. Visual & Video Provider** | `auto` / `pexels` (Photo & HD Video) / `imagen` / `gemini_image` / `veo` / `colab_flux` (Flux.1 on Colab GPU) / `colab_wan` (Wan 2.1 / LTX-Video on Colab GPU) / `user_stock` / `procedural` | `--media-provider ... --media-type image\|video` |
+| **4. Music / Sound Bed & GPU** | Local `sound_bed.py` OR user BGM (`bgm.mp3`) + optional NVIDIA `h264_nvenc` (`--hwaccel nvenc`) & GPU Faster-Whisper alignment (`--use-whisper`) | `--bgm`, `--hwaccel`, `--use-whisper` |
+
+> **MANDATORY GOOGLE COLAB ToS WARNING & GOOGLE DRIVE RECOMMENDATION:**
+> - Whenever discussing or invoking `--worker colab` or `scripts/colab_bridge.py`, you **MUST ALWAYS** warn the user that **Remote SSH / tunneling on Google Colab VIOLATES Google's Terms of Service (ToS) on the Free Tier**. Remote SSH offload is strictly for **paid plans** (Colab Pro / Pro+ / Compute Units / Google AI Pro / Ultra). Always require paid-tier confirmation (`COLAB_PAID_TIER_CONFIRMED=true` or `--confirm-paid-tier`) and verify returned MP4 files locally via `ffprobe` Iron Law.
+> - **Always recommend installing Google Drive for Desktop** and configuring `LOCAL_GDRIVE_SYNC_DIR` in `.env` so large 1080p renders, user stock clips, HuggingFace weights, and `vibe_video_cache.db` sync seamlessly via `--sync-mode auto|drive` instead of slower SFTP transfers.
 
 ---
 

@@ -332,6 +332,7 @@ flowchart LR
 | **TTS / Media / BGM** | `{tts_provider}` / `{media_provider}` / `{bgm_source}` |
 | **Grounding & Discretion Audit** | `{oracle_report.get("summary", "-")}` |
 | **FinOps API Calls / Spend** | `{budget_summary.get("api_calls", 0)}` calls (`\\${budget_summary.get("estimated_cost_usd", 0.0):.2f}`) |
+| **Colab GPU Compute Minutes** | `{budget_summary.get("colab_compute_minutes", 0.0):.2f}` min |
 | **Trajectory Log** | `{tracer.log_path.name}` |
 
 ## 3. Scene Breakdown
@@ -357,14 +358,19 @@ def main() -> None:
     parser.add_argument("--aspect", choices=["16:9", "9:16"], help="Override aspect ratio")
     parser.add_argument("--theme", choices=ALL_THEMES, help="Override visual style theme (15 styles)")
     parser.add_argument("--render-mode", choices=["fullscreen_cut", "evidence_board"], help="Render mode override")
-    parser.add_argument("--tts-provider", choices=["edge", "gemini", "custom"], help="Voiceover engine: edge | gemini | custom")
+    parser.add_argument("--worker", default="local", choices=["local", "colab"], help="Execution worker: local | colab (PAID Colab SSH only)")
+    parser.add_argument("--confirm-paid-tier", action="store_true", help="Confirm PAID Colab tier when using --worker colab (Free Tier SSH violates Google ToS)")
+    parser.add_argument("--sync-mode", default="auto", choices=["auto", "drive", "sftp"], help="File sync channel for --worker colab (auto prefers Google Drive for Desktop)")
+    parser.add_argument("--hwaccel", default="auto", choices=["auto", "nvenc", "cpu"], help="Video encoding hardware acceleration")
+    parser.add_argument("--use-whisper", action="store_true", help="Use GPU Faster-Whisper alignment + SRT export when available")
+    parser.add_argument("--tts-provider", choices=["edge", "gemini", "colab_f5", "custom"], help="Voiceover engine: edge | gemini | colab_f5 | custom")
     parser.add_argument("--tts-model", help="Gemini TTS model ID (e.g. gemini-2.5-flash-preview-tts)")
     parser.add_argument("--tts-style", help="Tone/style director instruction for Gemini TTS")
     parser.add_argument("--voice", help="Voice name (Edge-TTS or Gemini TTS)")
     parser.add_argument("--audio", help="Custom voiceover MP3/WAV path (skips TTS generation)")
     parser.add_argument(
         "--media-provider",
-        choices=["auto", "pexels", "imagen", "gemini_image", "veo", "user_stock", "procedural"],
+        choices=["auto", "pexels", "imagen", "gemini_image", "veo", "colab_flux", "colab_wan", "user_stock", "procedural"],
         help="Image/Video provider choice",
     )
     parser.add_argument("--media-type", choices=["image", "video"], help="Generate/fetch images or video clips")
@@ -441,6 +447,8 @@ def main() -> None:
         tool="guardrails",
         status="ok",
         args={
+            "worker": args.worker,
+            "hwaccel": args.hwaccel,
             "scenes": len(scenes),
             "aspect": aspect,
             "theme": theme,
@@ -450,6 +458,83 @@ def main() -> None:
         },
         output=f"safety={safety_report['safe']}, oracle={oracle_report['summary']}",
     )
+
+    # Optional Remote Offload to PAID Google Colab GPU Worker (SSH/SFTP)
+    if args.worker == "colab":
+        from scripts.colab_bridge import ColabSSHBridge, enforce_tos_notice
+
+        enforce_tos_notice(confirm_paid_tier=args.confirm_paid_tier)
+        extra_remote_args: List[str] = [
+            "--aspect", aspect,
+            "--theme", theme,
+            "--render-mode", render_mode,
+            "--tts-provider", tts_provider,
+            "--media-provider", media_provider,
+            "--media-type", media_type,
+            "--voice", voice,
+        ]
+        if args.use_whisper:
+            extra_remote_args.append("--use-whisper")
+        if args.no_subtitles:
+            extra_remote_args.append("--no-subtitles")
+        if args.no_cache:
+            extra_remote_args.append("--no-cache")
+
+        bridge = ColabSSHBridge()
+        offload_res = bridge.offload_pipeline(
+            scenes_path=scenes_path,
+            slug=slug,
+            aspect=aspect,
+            extra_args=extra_remote_args,
+            stocks_dir=Path(args.stocks_dir) if args.stocks_dir else None,
+            output_mp4=output_mp4,
+            stills_only=args.stills_only,
+            sync_mode=args.sync_mode,
+        )
+        budget.record_colab_compute(float(offload_res.get("colab_compute_minutes", 0.0)))
+        tracer.log_step(
+            stage="colab_offload",
+            tool="colab_bridge.py",
+            status="ok",
+            output=json.dumps(offload_res, ensure_ascii=False),
+            artifacts=[p for p in [offload_res.get("output_mp4"), offload_res.get("stills_path")] if p],
+        )
+        if args.stills_only:
+            print(f"\n[QC-READY] Colab stills contact sheet pulled to: {offload_res.get('stills_path')}")
+            return
+
+        # Iron Law Verification MUST run locally via ffprobe (never trust remote self-report!)
+        verify_report = MediaOutputVerifier.verify_video(output_mp4, expected_aspect=aspect, require_audio=True)
+        tracer.log_step(
+            stage="verify_delivery_local",
+            tool="MediaOutputVerifier",
+            status="ok" if verify_report["passed"] else "failed",
+            output=json.dumps(verify_report, ensure_ascii=False),
+            artifacts=[str(output_mp4)],
+        )
+        report_path = export_production_report(
+            scene_data=data,
+            output_mp4=output_mp4,
+            verify_report=verify_report,
+            oracle_report=oracle_report,
+            budget_summary=budget.summary(),
+            tracer=tracer,
+            aspect=aspect,
+            theme=theme,
+            render_mode=render_mode,
+            tts_provider=tts_provider,
+            media_provider=media_provider,
+            bgm_source="colab_gpu_worker",
+        )
+        print("\n================ COLAB HYBRID PRODUCTION COMPLETE ================")
+        print(f"Final Video  : {output_mp4}")
+        print(f"Report (.md) : {report_path}")
+        print(f"Colab Compute: {budget.colab_compute_minutes:.2f} min ($0.00 API)")
+        print(f"Verification : {'PASSED' if verify_report['passed'] else 'FAILED'} ({verify_report.get('width')}x{verify_report.get('height')}, {verify_report.get('duration_sec')}s)")
+        if not verify_report["passed"]:
+            print(f"Issues       : {verify_report.get('issues')}", file=sys.stderr)
+            sys.exit(1)
+        return
 
     # Stage 1: Voiceover
     if audio_override:
@@ -480,23 +565,41 @@ def main() -> None:
             tts_cmd.append("--no-cache")
         run_step(tts_cmd, "voiceover", f"auto_tts.py ({tts_provider})", tracer, artifacts=[str(voice_path)])
 
-    # Stage 2: Exact Audio Timing Alignment
+    # Stage 2: Exact Audio Timing Alignment (Faster-Whisper GPU optional -> align_timing.py fallback)
     timing_json_path = work_dir / "timing.json"
-    run_step(
-        [
-            sys.executable,
-            str(SKILL_SCRIPTS_DIR / "align_timing.py"),
-            str(voice_path),
-            "--file",
-            str(scenes_path),
-            "--out",
-            str(timing_json_path),
-        ],
-        "timing",
-        "align_timing.py",
-        tracer,
-        artifacts=[str(timing_json_path)],
-    )
+    whisper_script = ROOT_DIR / "colab" / "providers" / "whisper_align.py"
+    if args.use_whisper and whisper_script.exists():
+        srt_path = output_mp4.with_suffix(".srt")
+        run_step(
+            [
+                sys.executable,
+                str(whisper_script),
+                str(voice_path),
+                "--file", str(scenes_path),
+                "--out", str(timing_json_path),
+                "--srt", str(srt_path),
+            ],
+            "timing",
+            "whisper_align.py",
+            tracer,
+            artifacts=[str(timing_json_path), str(srt_path)],
+        )
+    else:
+        run_step(
+            [
+                sys.executable,
+                str(SKILL_SCRIPTS_DIR / "align_timing.py"),
+                str(voice_path),
+                "--file",
+                str(scenes_path),
+                "--out",
+                str(timing_json_path),
+            ],
+            "timing",
+            "align_timing.py",
+            tracer,
+            artifacts=[str(timing_json_path)],
+        )
     timing_data = json.loads(timing_json_path.read_text(encoding="utf-8"))
     total_duration = float(timing_data.get("duration", 12.0))
     segments = timing_data.get("segments", [])
@@ -538,7 +641,7 @@ def main() -> None:
             continue
 
         sc_provider = str(scene.get("media_provider") or media_provider)
-        sc_type = str(scene.get("media_type") or ("video" if sc_provider == "veo" else media_type))
+        sc_type = str(scene.get("media_type") or ("video" if sc_provider in ("veo", "colab_wan") else media_type))
         ext = ".mp4" if sc_type == "video" else ".jpg"
         asset_out = work_dir / f"scene_{idx:02d}{ext}"
         prompt = str(scene.get("visual_prompt", f"{theme} scene {scene.get('on_screen_text', '')}"))
@@ -546,6 +649,8 @@ def main() -> None:
         est_cost = 0.0
         if sc_provider == "veo":
             est_cost = 0.35
+        elif sc_provider in ("colab_flux", "colab_wan"):
+            est_cost = 0.0
         elif sc_provider in ("imagen", "gemini_image") or (sc_provider == "auto" and os.getenv("GEMINI_API_KEY")):
             est_cost = 0.02
         budget.record_api_call(f"media_scene_{idx}", estimated_cost_usd=est_cost)
@@ -622,6 +727,7 @@ def main() -> None:
             sys.executable,
             str(SKILL_SCRIPTS_DIR / "netflix_engine.py"),
             "--config", str(render_cfg_path),
+            "--hwaccel", args.hwaccel,
             "--out", str(board_mp4),
             "full", "0", str(total_frames),
         ],
@@ -647,6 +753,7 @@ def main() -> None:
                 str(SKILL_SCRIPTS_DIR / "cctv_engine.py"),
                 "--aspect", aspect,
                 "--duration", str(c_dur),
+                "--hwaccel", args.hwaccel,
                 "--label", str(cctv_cfg.get("label", "CAM-04 // EVIDENCE FEED")),
             ]
             if bg_path and bg_path.exists():
@@ -658,6 +765,7 @@ def main() -> None:
                     sys.executable,
                     str(ROOT_DIR / "scripts" / "video_mux.py"),
                     "splice", str(board_mp4), str(cctv_mp4), str(s_frame), str(e_frame), str(spliced_mp4),
+                    "--hwaccel", args.hwaccel,
                 ],
                 "splice_cctv",
                 "video_mux.py",
@@ -689,6 +797,7 @@ def main() -> None:
         sys.executable,
         str(ROOT_DIR / "scripts" / "video_mux.py"),
         "mux", str(video_for_mux), str(voice_path), str(bed_audio), str(output_mp4),
+        "--hwaccel", args.hwaccel,
     ]
     if use_user_bgm:
         mux_cmd.append("--loop-bed")

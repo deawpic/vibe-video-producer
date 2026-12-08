@@ -15,6 +15,7 @@
 7. [บทที่ 7: คู่มือ 15 Vibe Themes, Render Modes และโครงสร้าง `scenes.json`](#บทที่-7-คู่มือ-15-vibe-themes-render-modes-และโครงสร้าง-scenesjson)
 8. [บทที่ 8: ระบบ Cache, FinOps Guardrails, Visual QC (`stills_grid.jpg`) และ Zero-Test Policy](#บทที่-8-ระบบ-cache-finops-guardrails-visual-qc-stills_gridjpg-และ-zero-test-policy)
 9. [บทที่ 9: การแก้ไขปัญหาที่พบบ่อย (Troubleshooting Guide)](#บทที่-9-การแก้ไขปัญหาที่พบบ่อย-troubleshooting-guide)
+10. [บทที่ 10: การใช้ Google Colab GPU Offload Worker (SSH/SFTP, Open-Source AI & NVENC)](#บทที่-10-การใช้-google-colab-gpu-offload-worker-sshsftp-open-source-ai--nvenc)
 
 ---
 
@@ -272,3 +273,81 @@ python scripts/stock_assembler.py --scenes workspace/sample_lifestyle_vlog.json 
 | **ไม่พบ `ffmpeg` / `ffprobe` หรือ `cv2`** | ยังไม่ได้ติดตั้งเครื่องมือพื้นฐาน | รัน `winget install Gyan.FFmpeg` (Windows) และ `python scripts/setup_env.py` |
 | **ภาษาไทยแสดงเป็นสี่เหลี่ยม (`□`)** | ฟอนต์ `Kanit-Bold.ttf` ใน `.agent/skills/netflix-doc/assets/fonts/` หายไป | รัน `python scripts/health_check.py` เพื่อตรวจสอบความสมบูรณ์ของฟอนต์และ Skills |
 | **ติด `FinOps Circuit Breaker` เมื่อใช้ Veo หลายซีน** | ค่าประมาณการสร้างวิดีโอ Veo เกินเพดานเริ่มต้น `2.00 USD` | เพิ่มเพดานผ่าน `--max-cost-usd 5.00` (หรือแก้ `VIBE_MAX_COST_USD` ใน `.env`) หรือใช้ `--prompts-only` แล้วประกอบกลับด้วย `stock_assembler.py` |
+
+---
+
+## บทที่ 10: การใช้ Google Colab GPU Offload Worker (SSH/SFTP, Open-Source AI & NVENC)
+
+> **คำเตือนสำคัญ (CRITICAL Google Colab ToS Warning):**
+> การทำ **Remote SSH / เปิด Tunnel** บน Google Colab **ผิดข้อกำหนดการใช้งาน (Terms of Service — ToS) ของ Google หากใช้งานบนแพ็กเกจฟรี (Colab Free Tier)** และอาจทำให้บัญชีถูกจำกัดหรือระงับการใช้งานได้
+> ฟีเจอร์นี้มีไว้สำหรับผู้ใช้แพ็กเกจแบบเสียเงินที่มีโควตา Compute Units เท่านั้น (**Colab Pro / Pro+ / Google AI Pro / Ultra**) โดยระบบบังคับให้ยืนยันผ่าน `COLAB_PAID_TIER_CONFIRMED=true` ใน `.env` หรือแฟล็ก `--confirm-paid-tier` ทุกครั้งก่อนเชื่อมต่อ
+
+### 10.1 สถาปัตยกรรม Hybrid Local-Cloud Split
+
+เครื่อง Local ทำหน้าที่เป็นสมองวางแผน (9 Skills), ซิงค์แคช และตรวจรับงานตามกฎ **Iron Law (`ffprobe`)** ส่วนงานหนักด้าน GPU ถูกส่งไปประมวลผลบน Colab ผ่าน `scripts/colab_bridge.py`:
+
+```mermaid
+flowchart LR
+    LocalPlan["เครื่อง Local<br/>1. วางแผน 9 Skills + scenes.json"] --> SyncUp["2. scripts/colab_bridge.py<br/>ซิงค์ผ่าน Google Drive for Desktop (--sync-mode drive)<br/>หรือ SFTP + ส่งคำสั่งผ่าน SSH"]
+    SyncUp --> ColabGPU["Google Colab GPU (Paid Tier)<br/>3. worker_entrypoint.py<br/>Flux.1 / Wan 2.1 / F5-TTS / Faster-Whisper + h264_nvenc"]
+    ColabGPU --> SyncDown["4. ซิงค์ .mp4 + stills_grid.jpg + cache<br/>กลับผ่าน Google Drive (หรือ SFTP Fallback)"]
+    SyncDown --> LocalVerify["เครื่อง Local<br/>5. ตรวจจริงด้วย ffprobe Iron Law<br/>บันทึก colab_compute_minutes ($0 API)"]
+```
+
+> **แนะนำอย่างยิ่ง (ติดตั้ง Google Drive for Desktop ก่อนใช้งาน Colab):**
+> หากคุณต้องการใช้งาน Colab GPU Worker อย่างเต็มประสิทธิภาพ แนะนำให้ติดตั้ง **Google Drive for Desktop** (`https://www.google.com/drive/download/`) บนเครื่อง Local (Windows / macOS) แล้วตั้งค่า `LOCAL_GDRIVE_SYNC_DIR` ใน `.env` ชี้ไปยังโฟลเดอร์ `My Drive/vibe-video-cache` ที่ซิงค์อยู่บนเครื่อง เพราะจะช่วยให้:
+> 1. **ไม่ต้องอัปโหลด/ดาวน์โหลดไฟล์วิดีโอขนาดใหญ่ผ่าน SFTP** — ลดคอขวด Network I/O และไม่หลุดกลางทางเมื่อไฟล์ใหญ่ระดับหลายร้อย MB
+> 2. **Resume งานอัตโนมัติหาก Colab Session Timeout** — แคชโมเดล HuggingFace, แคช SQLite (`vibe_video_cache.db`) และไฟล์ผลลัพธ์จะถูกสำรองไว้ใน Drive ตลอดเวลา
+> 3. **ทำงานแบบ Auto (`--sync-mode auto`)** — ระบบเลือกใช้ Google Drive Sync ให้อัตโนมัติเมื่อพบ `LOCAL_GDRIVE_SYNC_DIR` และสลับเป็น SFTP ให้อัตโนมัติหากไม่ได้ติดตั้ง Google Drive for Desktop
+
+### 10.2 ความสามารถที่ปลดล็อกเมื่อใช้ Colab GPU Worker
+
+| ด้าน | โมเดล / เครื่องมือบน Colab | ประโยชน์ที่ได้ |
+| :--- | :--- | :--- |
+| **สร้างภาพ Open-Source (`--media-provider colab_flux`)** | **Flux.1 Schnell / Dev** (`colab/providers/flux_image.py`) | ลดค่า API Imagen เป็น `$0.00` พร้อม CPU Offload สำหรับการ์ดจอ T4 (16GB) |
+| **สร้างวิดีโอ Open-Source (`--media-provider colab_wan`)** | **Wan 2.1 / LTX-Video** (`colab/providers/wan_video.py`) | ลดค่า API Veo เป็น `$0.00` รองรับ VAE Tiling และล้าง VRAM อัตโนมัติหลังจบซีน |
+| **เสียงพากย์และโคลนเสียง (`--tts-provider colab_f5`)** | **F5-TTS** (`colab/providers/f5_tts_th.py`) | พากย์เสียงไทย/อังกฤษระดับธรรมชาติ (`$0.00` API) และโคลนเสียงเมื่อได้รับอนุญาตจากเจ้าของเสียง |
+| **จับจังหวะและซับไตเติลแม่นยำ (`--use-whisper`)** | **Faster-Whisper Large-v3** (`colab/providers/whisper_align.py`) | จับจังหวะคำพูดไทย/อังกฤษระดับมิลลิวินาทีพร้อมส่งออกไฟล์ `.srt` อัตโนมัติ |
+| **เร่งความเร็วเรนเดอร์ 5–10 เท่า (`--hwaccel nvenc`)** | **FFmpeg `h264_nvenc`** (`video_mux.py`, `netflix_engine.py`, `cctv_engine.py`) | ใช้การ์ดจอ NVIDIA เข้ารหัส H.264 1080p พร้อมคงระบบ Sidechain Ducking `-14 LUFS` และ Fallback ไป `libx264` อัตโนมัติเมื่อไม่มี GPU |
+
+### 10.3 ขั้นตอนตั้งค่า Colab GPU Worker (ทำครั้งแรก ~5 นาที)
+
+1. **สร้าง SSH Key บนเครื่อง Local** (หากยังไม่มี):
+   ```bash
+   ssh-keygen -t ed25519 -C "vibe-video-colab"
+   ```
+   คัดลอกเนื้อหาของไฟล์ Public Key (`.pub`) เก็บไว้ *(ห้ามนำ Private Key ไปวางบน Colab เด็ดขาด)*
+2. **เปิด Notebook ตั้งค่าบน Google Colab (Paid Tier):**
+   - อัปโหลด `colab/Colab_GPU_Worker_Setup.ipynb` ขึ้น Google Colab และเลือก Runtime Type เป็น **GPU (T4 / L4 / A100)**
+   - **Cell 1:** เปลี่ยน `CONFIRM_PAID_COLAB_TIER = True` แล้วรันเพื่อตรวจการ์ดจอ (`nvidia-smi`) และ `h264_nvenc`
+   - **Cell 2:** Mount Google Drive เพื่อเก็บแคชโมเดล HuggingFace ไว้ถาวร (ไม่ต้องโหลดโมเดลหลาย GB ซ้ำทุก Session), โคลนโปรเจกต์ `vibe-video-producer` และติดตั้ง `colab/requirements_colab.txt`
+   - **Cell 3:** วาง Public Key ของคุณใน `SSH_PUBLIC_KEY` แล้วรันเพื่อเปิด OpenSSH + Cloudflared Tunnel แล้วจดค่า `COLAB_SSH_HOST` ที่แสดงออกมา
+3. **ตั้งค่า `.env` บนเครื่อง Local (และติดตั้ง Google Drive for Desktop):**
+   - ติดตั้ง **Google Drive for Desktop** (`https://www.google.com/drive/download/`) และตั้งค่า `LOCAL_GDRIVE_SYNC_DIR` ชี้ไปยังโฟลเดอร์ `My Drive/vibe-video-cache` บนเครื่อง (ระบบจะเปิดใช้ `--sync-mode drive` ให้อัตโนมัติเมื่อรัน `--sync-mode auto`)
+   - ตั้งค่า `COLAB_PAID_TIER_CONFIRMED=true`
+   - ใส่ `COLAB_SSH_HOST`, `COLAB_SSH_USER=root`, `COLAB_KEY_PATH` (ชี้ไปยังไฟล์ Private Key ของคุณ), และ `COLAB_USE_CLOUDFLARED=true`
+   - ติดตั้ง `cloudflared` บนเครื่อง Local (Windows: `winget install Cloudflare.cloudflared` \| macOS: `brew install cloudflared`)
+4. **ทดสอบการเชื่อมต่อ:**
+   ```bash
+   python scripts/colab_bridge.py --confirm-paid-tier ping
+   ```
+
+### 10.4 คำสั่งใช้งาน Colab GPU Worker
+
+```bash
+# 1. ส่งงานไปสร้างภาพด้วย Flux.1 + จับจังหวะด้วย Faster-Whisper + เรนเดอร์ NVENC บน Colab GPU (ซิงค์อัตโนมัติผ่าน Google Drive for Desktop)
+python scripts/master_pipeline.py --scenes workspace/sample_lifestyle_vlog.json --worker colab --confirm-paid-tier --sync-mode auto --media-provider colab_flux --use-whisper
+
+# 2. บังคับใช้ Google Drive Sync เพื่อลดคอขวดไฟล์วิดีโอขนาดใหญ่ (เช่น Wan 2.1 หรือ User Stock วิดีโอ)
+python scripts/master_pipeline.py --scenes workspace/sample_shorts_9x16.json --worker colab --confirm-paid-tier --sync-mode drive --media-provider colab_wan --media-type video
+
+# 3. ตรวจ Visual QC Stills บน Colab ก่อนเรนเดอร์เต็ม (หรือใช้ --sync-mode sftp หากไม่ได้ลง Google Drive for Desktop)
+python scripts/master_pipeline.py --scenes workspace/sample_scenes.json --worker colab --confirm-paid-tier --sync-mode sftp --stills-only
+```
+
+### 10.5 การจัดการ VRAM, Network I/O และ Session Timeout
+
+- **ป้องกัน VRAM เต็มบน T4 (16GB):** โมดูลใน `colab/providers/` ทุกตัวใช้ `enable_model_cpu_offload()`, VAE Tiling และเรียก `flush_vram()` (`gc.collect()` + `torch.cuda.empty_cache()`) ทันทีหลังจบแต่ละซีน
+- **Resume งานได้ทันทีหาก Session หลุด:** `colab_bridge.py` ซิงค์ไฟล์ `cache/vibe_video_cache.db` ขึ้น-ลงระหว่าง Local และ Colab และ `worker_entrypoint.py` ยังสำรองผลลัพธ์ลงโฟลเดอร์ `COLAB_DRIVE_MOUNT` ใน Google Drive อัตโนมัติ ทำให้รันต่อจากซีนที่ค้างอยู่ได้โดยไม่ต้องเจนใหม่
+- **ติดตามการใช้ Compute Units:** ทุกรันจะบันทึก `colab_compute_minutes` ลงใน `logs/trajectory_<slug>.jsonl` และรายงาน `output/<slug>_report.md` โดยบันทึกค่าใช้จ่าย API เป็น `$0.00`
+

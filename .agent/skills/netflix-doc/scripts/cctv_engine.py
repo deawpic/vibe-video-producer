@@ -89,6 +89,7 @@ def main() -> None:
     parser.add_argument("--label", default=CAM_LABEL)
     parser.add_argument("--bg", help="Optional background still for CCTV grading")
     parser.add_argument("--out-dir", default=".", help="Directory for stills output")
+    parser.add_argument("--hwaccel", default="auto", choices=["auto", "nvenc", "cpu"], help="Video encoder acceleration")
     parser.add_argument("mode", nargs="?", default="stills", choices=["stills", "full"])
     parser.add_argument("rest", nargs="*")
     args = parser.parse_args()
@@ -111,12 +112,13 @@ def main() -> None:
     elif args.mode == "full":
         out = args.rest[0] if args.rest else "cctv_insert.mp4"
         Path(out).parent.mkdir(parents=True, exist_ok=True)
+        vcodec_args, enc_name = ne._select_ffmpeg_encoder(args.hwaccel)
         cmd = [
             "ffmpeg", "-y", "-loglevel", "error",
             "-f", "rawvideo", "-pix_fmt", "bgr24",
             "-s", f"{ne.W}x{ne.H}", "-r", str(FPS), "-i", "-",
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
-            "-pix_fmt", "yuv420p", out,
+            *vcodec_args,
+            out,
         ]
         p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
         assert p.stdin is not None
@@ -126,7 +128,7 @@ def main() -> None:
         ret = p.wait()
         if ret != 0:
             raise RuntimeError(f"FFmpeg CCTV render failed with exit code {ret}")
-        print(f"[OK] Rendered CCTV insert: {out} ({n_frames} frames @ {ne.W}x{ne.H})")
+        print(f"[OK] Rendered CCTV insert [{enc_name}]: {out} ({n_frames} frames @ {ne.W}x{ne.H})")
 
 
 if __name__ == "__main__":

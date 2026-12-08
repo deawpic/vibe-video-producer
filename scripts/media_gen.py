@@ -408,7 +408,7 @@ def acquire_media(
         return "user_stock", target
 
     # Adjust target suffix for video vs image
-    if media_type == "video" or provider == "veo":
+    if media_type == "video" or provider in ("veo", "colab_wan"):
         target = out.with_suffix(".mp4")
     else:
         target = out
@@ -441,7 +441,37 @@ def acquire_media(
     source = "procedural_fallback"
     ok = False
 
-    if provider == "veo":
+    if provider == "colab_flux":
+        try:
+            from colab.providers.flux_image import generate_flux_image
+
+            generate_flux_image(
+                prompt=prompt,
+                output_path=str(target),
+                aspect=aspect,
+                model_id=image_model,
+                use_cache=use_cache,
+            )
+            return "colab_flux", target
+        except Exception as exc:
+            print(f"[WARNING] colab_flux failed ({exc}); falling back to style procedural.")
+            ok = False
+    elif provider == "colab_wan":
+        try:
+            from colab.providers.wan_video import generate_wan_video
+
+            out_vid = generate_wan_video(
+                prompt=prompt,
+                output_path=str(target),
+                aspect=aspect,
+                model_id=video_model,
+                use_cache=use_cache,
+            )
+            return "colab_wan", out_vid
+        except Exception as exc:
+            print(f"[WARNING] colab_wan failed ({exc}); falling back to style procedural.")
+            ok = False
+    elif provider == "veo":
         ok = generate_aistudio_veo_video(prompt, str(target), aspect=aspect, model_id=video_model)
         source = "aistudio_veo" if ok else "fallback"
     elif provider == "pexels":
@@ -504,8 +534,8 @@ def main() -> None:
     parser.add_argument(
         "--provider",
         default="auto",
-        choices=["auto", "pexels", "imagen", "gemini_image", "veo", "user_stock", "procedural"],
-        help="Media provider choice",
+        choices=["auto", "pexels", "imagen", "gemini_image", "veo", "colab_flux", "colab_wan", "user_stock", "procedural"],
+        help="Media provider choice (includes Colab GPU open-source providers colab_flux & colab_wan)",
     )
     parser.add_argument("--media-type", default="image", choices=["image", "video"], help="Generate/fetch image or video clip")
     parser.add_argument("--image-model", help="Override Imagen or AI Studio Gemini Image model ID")

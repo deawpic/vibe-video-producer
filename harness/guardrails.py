@@ -31,6 +31,11 @@ class RunawayBudgetGuard:
         self.max_duration_sec = max_duration_sec
         self.current_cost_usd = 0.0
         self.current_api_calls = 0
+        self.colab_compute_minutes = 0.0
+
+    def record_colab_compute(self, minutes: float) -> None:
+        """Track Colab GPU compute minutes at $0.00 external API cost."""
+        self.colab_compute_minutes += max(0.0, minutes)
 
     def check_scene_plan(self, scene_count: int, estimated_duration_sec: float = 0.0) -> None:
         if scene_count > self.max_scenes:
@@ -60,6 +65,7 @@ class RunawayBudgetGuard:
             "max_api_calls": self.max_api_calls,
             "estimated_cost_usd": round(self.current_cost_usd, 4),
             "max_cost_usd": self.max_cost_usd,
+            "colab_compute_minutes": round(self.colab_compute_minutes, 3),
         }
 
 
@@ -99,6 +105,15 @@ class RedFlagInterceptor:
             "safe": len(findings) == 0,
             "findings": findings,
         }
+
+    @classmethod
+    def colab_tos_warning(cls) -> str:
+        """Mandatory Terms of Service warning for Google Colab Remote SSH usage."""
+        return (
+            "[COLAB ToS WARNING] การทำ Remote SSH / Tunnel บน Google Colab ผิดข้อกำหนดการใช้งาน (ToS) "
+            "ของ Google หากใช้แพ็กเกจฟรี (Colab Free Tier) กรุณาใช้เฉพาะแพ็กเกจแบบเสียเงิน "
+            "(Colab Pro / Pro+ / Compute Units / Google AI Pro / Ultra) เท่านั้น"
+        )
 
     @classmethod
     def enforce_safe_scene_data(cls, scene_data: Dict[str, Any]) -> Dict[str, Any]:
